@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lost and Found System - CC203</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f3f3;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background-color: #004d80;
+      color: white;
+      padding: 15px;
+      text-align: center;
+      font-size: 24px;
+      font-weight: bold;
+    }
+    .container {
+      width: 90%;
+      max-width: 900px;
+      margin: 30px auto;
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px #aaa;
+    }
+    h2 {
+      color: #004d80;
+      border-bottom: 2px solid #004d80;
+      padding-bottom: 5px;
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background-color: #004d80;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      margin-top: 15px;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+    button:hover {
+      background-color: #0066aa;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+    th, td {
+      padding: 8px;
+      border: 1px solid #ccc;
+      text-align: left;
+    }
+    th {
+      background-color: #004d80;
+      color: white;
+    }
+    .actions button {
+      margin-right: 5px;
+      background: #555;
+    }
+    .actions button:hover {
+      background: #000;
+    }
+  </style>
+</head>
+<body>
+  <header>Lost and Found System - CC203</header>
+  <div class="container">
+    <h2>Report Lost or Found Item</h2>
+    <label>Item Name:</label>
+    <input type="text" id="itemName" />
+    <label>Type:</label>
+    <select id="itemType">
+      <option value="lost">Lost</option>
+      <option value="found">Found</option>
+    </select>
+    <label>Location:</label>
+    <input type="text" id="itemLocation" />
+    <label>Description:</label>
+    <textarea id="itemDescription" rows="3"></textarea>
+    <label>Date:</label>
+    <input type="date" id="itemDate" />
+    <button onclick="addItem()">Submit Item</button>
+  </div>
+  <div class="container">
+    <h2>All Reported Items</h2>
+    <table id="itemsTable">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Location</th>
+          <th>Description</th>
+          <th>Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div class="container">
+    <h2>Matched Lost and Found Items</h2>
+    <button onclick="matchItems()">Find Matches</button>
+    <table id="matchTable">
+      <thead>
+        <tr>
+          <th>Lost Item</th>
+          <th>Found Item</th>
+          <th>Location</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <script>
+    let items = JSON.parse(localStorage.getItem("items") || "[]");
+    let nextId = items.length ? Math.max(...items.map(i => i.id)) + 1 : 1;
+
+    function saveData() {
+      localStorage.setItem("items", JSON.stringify(items));
+    }
+
+    function displayItems() {
+      const tbody = document.querySelector("#itemsTable tbody");
+      tbody.innerHTML = "";
+      items.forEach(item => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${item.id}</td>
+          <td>${item.name}</td>
+          <td>${item.type}</td>
+          <td>${item.location}</td>
+          <td>${item.description}</td>
+          <td>${item.date}</td>
+          <td class="actions">
+            <button onclick="editItem(${item.id})">Edit</button>
+            <button onclick="deleteItem(${item.id})">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    function addItem() {
+      const name = document.getElementById("itemName").value.trim();
+      const type = document.getElementById("itemType").value;
+      const location = document.getElementById("itemLocation").value.trim();
+      const description = document.getElementById("itemDescription").value.trim();
+      const date = document.getElementById("itemDate").value;
+
+      if (!name || !location || !description || !date) {
+        alert("Please fill out all fields!");
+        return;
+      }
+
+      const newItem = { id: nextId++, name, type, location, description, date };
+      items.push(newItem);
+      saveData();
+      displayItems();
+
+      document.getElementById("itemName").value = "";
+      document.getElementById("itemLocation").value = "";
+      document.getElementById("itemDescription").value = "";
+      document.getElementById("itemDate").value = "";
+    }
+
+    function deleteItem(id) {
+      if (confirm("Are you sure you want to delete this item?")) {
+        items = items.filter(i => i.id !== id);
+        saveData();
+        displayItems();
+      }
+    }
+
+    function editItem(id) {
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+
+      const newDesc = prompt("Enter new description:", item.description);
+      if (newDesc !== null && newDesc.trim() !== "") {
+        item.description = newDesc.trim();
+        saveData();
+        displayItems();
+      }
+    }
+
+    function matchItems() {
+      const tbody = document.querySelector("#matchTable tbody");
+      tbody.innerHTML = "";
+
+      const lostItems = items.filter(i => i.type === "lost");
+      const foundItems = items.filter(i => i.type === "found");
+
+      lostItems.forEach(lost => {
+        foundItems.forEach(found => {
+          if (lost.name.toLowerCase() === found.name.toLowerCase() &&
+            lost.location.toLowerCase() === found.location.toLowerCase()) {
+            const row = document.createElement("tr");
+            row.innerHTML = `
+              <td>${lost.name} (ID ${lost.id})</td>
+              <td>${found.name} (ID ${found.id})</td>
+              <td>${lost.location}</td>
+            `;
+            tbody.appendChild(row);
+          }
+        });
+      });
+
+      if (!tbody.innerHTML) {
+        tbody.innerHTML = "<tr><td colspan='3'>No matches found.</td></tr>";
+      }
+    }
+
+    displayItems();
+  </script>
+</body>
+</html>
